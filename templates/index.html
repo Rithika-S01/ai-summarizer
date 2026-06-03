@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Text Summarizer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>AI Text Summarizer</h1>
+      <p>Powered by Hugging Face BART model</p>
+    </header>
+
+    <div class="card">
+      <label>Paste your text here</label>
+      <textarea
+        id="inputText"
+        placeholder="Paste any article, paragraph, or document here (minimum 30 words)..."
+        rows="10"
+      ></textarea>
+      <div class="actions">
+        <span id="wordCount">0 words</span>
+        <button id="summarizeBtn" onclick="summarize()">Summarize</button>
+      </div>
+    </div>
+
+    <div class="card result-card" id="resultCard" style="display:none">
+      <label>Summary</label>
+      <div id="summaryText" class="summary-box"></div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="error-box" id="errorBox" style="display:none"></div>
+  </div>
+
+  <script>
+    const textarea = document.getElementById("inputText");
+    const wordCountEl = document.getElementById("wordCount");
+
+    textarea.addEventListener("input", () => {
+      const words = textarea.value.trim().split(/\s+/).filter(w => w).length;
+      wordCountEl.textContent = words + " words";
+    });
+
+    async function summarize() {
+      const text = textarea.value.trim();
+      const btn = document.getElementById("summarizeBtn");
+      const resultCard = document.getElementById("resultCard");
+      const errorBox = document.getElementById("errorBox");
+
+      resultCard.style.display = "none";
+      errorBox.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Summarizing...";
+
+      try {
+        const res = await fetch("/summarize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+
+        if (data.error) {
+          errorBox.textContent = data.error;
+          errorBox.style.display = "block";
+        } else {
+          document.getElementById("summaryText").textContent = data.summary;
+          document.getElementById("stats").innerHTML =
+            "<span>Original: <strong>" + data.original_words + " words</strong></span>" +
+            "<span>Summary: <strong>" + data.summary_words + " words</strong></span>" +
+            "<span>Reduced by: <strong>" + data.compression + "%</strong></span>";
+          resultCard.style.display = "block";
+        }
+      } catch (err) {
+        errorBox.textContent = "Server error. Make sure the Flask app is running.";
+        errorBox.style.display = "block";
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Summarize";
+    }
+  </script>
+</body>
+</html>
